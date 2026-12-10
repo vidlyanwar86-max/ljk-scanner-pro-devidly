@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LJK Scanner Pro — Pemindai LJK PG & Esai Otomatis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (XLSX) untuk ekspor Excel nyata -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Notifikasi Toast (Pengganti alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- Header Aplikasi -->
+    <header class="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-700/80 p-2.5 rounded-xl border border-blue-400/30 shadow-inner">
+                    <i data-lucide="scan-line" class="w-6 h-6 text-blue-200"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg lg:text-xl font-bold tracking-tight flex flex-wrap items-center gap-2">
+                        <span>LJK Scanner Pro — Pemindai LJK PG & Esai Otomatis</span>
+                        <span class="text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full">OMR + AI Vision</span>
+                    </h1>
+                    <p class="text-xs text-blue-200 mt-0.5">
+                        Developed by <strong class="text-white">Devidly Rosihan Anwar, S.Kom</strong> • Unit Kerja: <strong class="text-amber-300">SMPN 1 Cilamaya Wetan</strong>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab Utama -->
+            <nav class="flex bg-blue-950/70 p-1 rounded-xl border border-blue-800 w-full lg:w-auto justify-between lg:justify-start">
+                <button onclick="switchTab('setup')" id="tab-btn-setup" class="tab-btn flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-blue-600 text-white shadow">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>1. Kunci & Rubrik</span>
+                </button>
+                <button onclick="switchTab('scan')" id="tab-btn-scan" class="tab-btn flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-blue-200 hover:text-white">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>2. Pindai & AI Esai</span>
+                </button>
+                <button onclick="switchTab('recap')" id="tab-btn-recap" class="tab-btn flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-blue-200 hover:text-white relative">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>3. Rekap Excel</span>
+                    <span id="recap-badge" class="ml-1 bg-amber-400 text-slate-900 text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: KUNCI JAWABAN & RUBRIK ESAI                        -->
+        <!-- ========================================================= -->
+        <section id="tab-setup" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri (4 Col): Identitas Ujian & Pembobotan -->
+                <div class="lg:col-span-4 space-y-5">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-blue-600"></i>
+                            <h2 class="font-semibold text-slate-800">Identitas Ujian & Pembobotan</h2>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Unit Kerja / Sekolah</label>
+                                <input type="text" id="exam-school" value="SMPN 1 Cilamaya Wetan" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 text-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Mata Pelajaran</label>
+                                <input type="text" id="exam-subject" value="Informatika" placeholder="Contoh: Bahasa Indonesia" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Kelas / Rombel</label>
+                                    <input type="text" id="exam-class" value="VII A" placeholder="Contoh: VII A" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Tanggal Ujian</label>
+                                    <input type="date" id="exam-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Jumlah Soal Pilihan Ganda (Maks 50)</label>
+                                <input type="number" id="exam-qcount" value="50" min="5" max="50" onchange="handleQuestionCountChange()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm font-semibold">
+                            </div>
+
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-700">Proporsi Nilai Akhir (Total 100%)</span>
+                                    <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">100%</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-slate-500 mb-1">Bobot PG (%)</label>
+                                        <input type="number" id="weight-pg" value="70" min="0" max="100" oninput="syncWeights('pg')" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold text-blue-700 bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-500 mb-1">Bobot Esai (%)</label>
+                                        <input type="number" id="weight-essay" value="30" min="0" max="100" oninput="syncWeights('essay')" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold text-indigo-700 bg-white">
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">
+                                    Nilai Akhir = (Skor PG × Bobot PG) + (Skor Esai × Bobot Esai). Total skor maksimal esai dihitung otomatis dari jumlah poin rubrik di sebelah kanan.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button onclick="switchTab('scan')" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                            <span>Lanjut ke Pemindaian & AI</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Pengaturan Rubrik & Kunci Jawaban Esai -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="book-open-check" class="w-5 h-5 text-indigo-600"></i>
+                                <div>
+                                    <h2 class="font-semibold text-slate-800 text-sm">Rubrik & Kunci Jawaban Esai</h2>
+                                    <p class="text-[11px] text-slate-500">Acuan AI dalam membaca & menilai esai siswa.</p>
+                                </div>
+                            </div>
+                            <span id="total-essay-max-badge" class="text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg">Total Maks: 30</span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <button onclick="addEssayRubricItem()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Tambah Nomor Esai</span>
+                            </button>
+                            <button onclick="resetSampleRubric()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition">
+                                Contoh Rubrik
+                            </button>
+                        </div>
+
+                        <!-- Daftar Butir Soal Esai -->
+                        <div id="essay-rubric-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                            <!-- Diisi secara dinamis oleh JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan (8 Col): Grid Kunci Jawaban Pilihan Ganda -->
+                <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 h-fit">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+                            <div>
+                                <h2 class="font-semibold text-slate-800">Kunci Jawaban Pilihan Ganda (Format LJK 1–50)</h2>
+                                <p class="text-xs text-slate-500">Klik opsi A–D pada tiap nomor atau tempel deretan kunci sekaligus.</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="fillSampleKey(true)" class="px-3 py-1.5 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Isi Contoh Kunci</span>
+                            </button>
+                            <button onclick="clearAnswerKey()" class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                                Reset Kunci
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Input Cepat Paste String Kunci -->
+                    <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                        <div class="flex-1">
+                            <input type="text" id="quick-key-input" placeholder="Tempel deretan kunci di sini (contoh: ABCDABCD... hingga 50 huruf)" class="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg border border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase tracking-widest">
+                        </div>
+                        <button onclick="applyQuickKey()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition whitespace-nowrap">
+                            Terapkan Teks Kunci
+                        </button>
+                    </div>
+
+                    <!-- Grid 5 Kolom x 10 Baris (Format LJK Kabupaten Karawang) -->
+                    <div id="answer-key-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 pt-1">
+                        <!-- Diisi secara dinamis lewat JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: PEMINDAI LJK & KOREKSI ESAI AI                     -->
+        <!-- ========================================================= -->
+        <section id="tab-scan" class="hidden space-y-6">
+            <!-- Baris Kontrol Sumber Gambar -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="scan" class="w-5 h-5 text-blue-600"></i>
+                            <span>Pemindai Lembar Jawaban Komputer & Lembar Esai</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Unggah foto LJK fisik, gunakan kamera langsung, atau uji coba cepat menggunakan LJK Simulasi.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Tombol Simulasi LJK Karawang -->
+                        <button onclick="loadSimulatedLJK()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="wand-2" class="w-4 h-4"></i>
+                            <span>Simulasi LJK Contoh</span>
+                        </button>
+
+                        <!-- Tombol Upload Foto / Kamera HP Native -->
+                        <label class="cursor-pointer px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Unggah Foto LJK</span>
+                            <input type="file" id="ljk-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+                        </label>
+
+                        <!-- Tombol Live Webcam -->
+                        <button onclick="toggleWebcam()" id="btn-webcam" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="video" class="w-4 h-4"></i>
+                            <span>Kamera Live</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Area Live Webcam -->
+                <div id="webcam-wrapper" class="hidden mt-4 bg-slate-900 rounded-2xl p-4 relative overflow-hidden">
+                    <div class="relative max-w-2xl mx-auto rounded-xl overflow-hidden border-2 border-blue-400/60">
+                        <video id="webcam-video" autoplay playsinline class="w-full h-auto block"></video>
+                        <div class="absolute inset-4 border-2 border-dashed border-emerald-400/80 rounded-lg pointer-events-none flex flex-col justify-between p-2">
+                            <span class="bg-black/60 text-emerald-300 text-[11px] px-2 py-0.5 rounded w-fit">Posisikan seluruh lembar LJK di dalam garis hijau</span>
+                            <span class="bg-black/60 text-white text-[11px] px-2 py-0.5 rounded self-end">Pastikan tulisan esai terbaca jelas & terang</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-center gap-3 mt-3">
+                        <button onclick="captureWebcamFrame()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow flex items-center gap-2 text-sm">
+                            <i data-lucide="aperture" class="w-5 h-5"></i>
+                            <span>Jepret & Pindai Sekarang</span>
+                        </button>
+                        <button onclick="stopWebcam()" class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium rounded-xl text-sm">
+                            Tutup Kamera
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Area Kerja Pemindaian & Koreksi (Split Screen) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri (6 Col): Kanvas Citra LJK & Kalibrasi Area PG + Area Esai -->
+                <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4 h-fit">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="font-semibold text-slate-800 text-sm sm:text-base">Citra LJK & Kalibrasi Area Pindai</h3>
+                            <p class="text-xs text-slate-500">Kotak biru = area PG (1–50), kotak ungu = area potong Lembar Esai.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="rotateImage90()" title="Putar Gambar 90°" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition text-xs font-medium flex items-center gap-1">
+                                <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                                <span>Putar 90°</span>
+                            </button>
+                            <button onclick="runOMRDetection()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                                <i data-lucide="cpu" class="w-4 h-4"></i>
+                                <span>Pindai Ulang</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Kalibrasi Visual -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="crop" class="w-3.5 h-3.5 text-blue-600"></i>
+                                Kalibrasi Blok PG & Potongan Esai
+                            </span>
+                            <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                <input type="checkbox" id="show-grid-overlay" checked onchange="drawLJKCanvas()" class="rounded text-blue-600">
+                                <span>Tampilkan Overlay</span>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                            <div>
+                                <label class="text-slate-500 block">PG Kiri (%)</label>
+                                <input type="range" id="cal-x" min="2" max="40" value="8" oninput="updateCalibration()" class="w-full accent-blue-600">
+                            </div>
+                            <div>
+                                <label class="text-slate-500 block">PG Atas (%)</label>
+                                <input type="range" id="cal-y" min="20" max="75" value="44" oninput="updateCalibration()" class="w-full accent-blue-600">
+                            </div>
+                            <div>
+                                <label class="text-slate-500 block">PG Lebar (%)</label>
+                                <input type="range" id="cal-w" min="40" max="95" value="84" oninput="updateCalibration()" class="w-full accent-blue-600">
+                            </div>
+                            <div>
+                                <label class="text-slate-500 block">PG Tinggi (%)</label>
+                                <input type="range" id="cal-h" min="15" max="50" value="26" oninput="updateCalibration()" class="w-full accent-blue-600">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200/80 text-[11px]">
+                            <div>
+                                <div class="flex justify-between text-slate-500 mb-0.5">
+                                    <span>Sensitivitas Pensil OMR:</span>
+                                    <span id="threshold-val" class="font-mono font-bold text-slate-700">45%</span>
+                                </div>
+                                <input type="range" id="omr-threshold" min="15" max="85" value="45" oninput="runOMRDetection()" class="w-full accent-emerald-600">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-indigo-700 mb-0.5">
+                                    <span>Posisi Awal Area Esai (%):</span>
+                                    <span id="essay-crop-val" class="font-mono font-bold">72%</span>
+                                </div>
+                                <input type="range" id="cal-essay-y" min="50" max="88" value="72" oninput="updateEssayCropArea()" class="w-full accent-indigo-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kanvas Utama -->
+                    <div id="canvas-container" class="relative w-full bg-slate-900 rounded-xl overflow-hidden border border-slate-300 flex items-center justify-center min-h-[380px]">
+                        <canvas id="ljk-canvas" class="max-w-full h-auto block"></canvas>
+                        <div id="canvas-placeholder" class="text-center p-8 text-slate-400 space-y-2">
+                            <i data-lucide="image" class="w-12 h-12 mx-auto text-slate-500 opacity-60"></i>
+                            <p class="text-sm font-medium text-slate-300">Belum ada gambar LJK yang dimuat</p>
+                            <p class="text-xs max-w-xs mx-auto">Klik <strong>"Simulasi LJK Contoh"</strong> untuk menguji pemindaian PG dan Koreksi Esai AI secara langsung, atau unggah foto LJK asli.</p>
+                        </div>
+                    </div>
+
+                    <!-- Legenda Warna Deteksi -->
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> PG Benar</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span> PG Salah</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Kosong / Ganda</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border-2 border-indigo-500 inline-block"></span> Potongan Esai</span>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan (6 Col): Verifikasi PG, Koreksi Esai AI & Simpan -->
+                <div class="lg:col-span-6 space-y-5">
+                    
+                    <!-- Kartu 1: Identitas Siswa -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-semibold text-slate-800 text-sm flex items-center gap-2">
+                                <i data-lucide="user-check" class="w-4 h-4 text-blue-600"></i>
+                                <span>Identitas Peserta Ujian</span>
+                            </h3>
+                            <button onclick="quickFillStudent()" class="text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition">
+                                + Isi Cepat Peserta Berikutnya
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Nomor Peserta</label>
+                                <input type="text" id="student-id" placeholder="Contoh: 26-277-326" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Nama Peserta</label>
+                                <input type="text" id="student-name" placeholder="Contoh: Jidan Alafghani" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kartu 2: Verifikasi Pilihan Ganda (Interaktif) -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-semibold text-slate-800 text-sm flex items-center gap-2">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>
+                                <span>Hasil Pembacaan Pilihan Ganda</span>
+                            </h3>
+                            <span class="text-[11px] text-slate-400">Klik nomor untuk koreksi manual</span>
+                        </div>
+
+                        <!-- Statistik Mini PG -->
+                        <div class="grid grid-cols-4 gap-2 text-center">
+                            <div class="bg-emerald-50 border border-emerald-100 p-2 rounded-xl">
+                                <div class="text-[11px] text-emerald-700 font-medium">Benar</div>
+                                <div id="live-pg-correct" class="text-base font-bold text-emerald-800">0</div>
+                            </div>
+                            <div class="bg-rose-50 border border-rose-100 p-2 rounded-xl">
+                                <div class="text-[11px] text-rose-700 font-medium">Salah</div>
+                                <div id="live-pg-wrong" class="text-base font-bold text-rose-800">0</div>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-100 p-2 rounded-xl">
+                                <div class="text-[11px] text-amber-700 font-medium">Kosong/Gnd</div>
+                                <div id="live-pg-blank" class="text-base font-bold text-amber-800">50</div>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-100 p-2 rounded-xl">
+                                <div class="text-[11px] text-blue-700 font-semibold">Skor PG (0–100)</div>
+                                <div id="live-pg-raw100" class="text-base font-extrabold text-blue-900">0.0</div>
+                            </div>
+                        </div>
+
+                        <!-- Daftar Chip Jawaban Terdeteksi -->
+                        <div class="max-h-36 overflow-y-auto border border-slate-200 rounded-xl p-2 bg-slate-50">
+                            <div id="detected-answers-list" class="grid grid-cols-5 gap-1.5 text-xs">
+                                <!-- Diisi oleh JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kartu 3: KOREKSI LEMBAR ESAI OTOMATIS DENGAN AI -->
+                    <div class="bg-white rounded-2xl shadow-sm border-2 border-indigo-200 p-4 sm:p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-indigo-100 p-1.5 rounded-lg text-indigo-700">
+                                    <i data-lucide="bot" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Koreksi Lembar Esai (AI Vision + Manual)</h3>
+                                    <p class="text-[11px] text-slate-500">AI membaca tulisan tangan siswa & mencocokkan dengan rubrik Tab 1.</p>
+                                </div>
+                            </div>
+                            <span id="essay-ai-badge" class="hidden text-[11px] font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                                Dinilai AI • Dapat Diedit
+                            </span>
+                        </div>
+
+                        <!-- Potongan Gambar Esai dari LJK -->
+                        <div class="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden relative min-h-[110px] flex items-center justify-center">
+                            <canvas id="essay-crop-canvas" class="w-full h-auto block"></canvas>
+                            <p id="essay-placeholder-text" class="text-xs text-slate-400 p-4 text-center">Potongan gambar Lembar Essai akan muncul di sini setelah foto LJK dimuat.</p>
+                        </div>
+
+                        <!-- Tombol Utama Pemanggilan Gemini AI -->
+                        <button onclick="gradeEssayWithAI()" id="btn-ai-grade" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span id="btn-ai-grade-text">Nilai Esai Otomatis dengan AI</span>
+                        </button>
+
+                        <!-- Box Hasil Transkripsi & Catatan AI -->
+                        <div id="ai-feedback-box" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2 text-xs">
+                            <div class="font-semibold text-indigo-900 flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <span>Transkripsi Tulisan Siswa Terbaca AI:</span>
+                            </div>
+                            <p id="ai-transcription-text" class="text-slate-700 bg-white p-2 rounded-lg border border-indigo-100 italic leading-relaxed whitespace-pre-line"></p>
+                        </div>
+
+                        <!-- Input Skor Per Nomor Esai (Otomatis terisi AI & Dapat Diedit Guru) -->
+                        <div id="essay-per-item-scores" class="space-y-2.5">
+                            <!-- Diisi secara dinamis sesuai rubrik di Tab 1 -->
+                        </div>
+
+                        <!-- Ringkasan Total Skor Akhir & Tombol Simpan -->
+                        <div class="bg-gradient-to-r from-slate-900 to-blue-950 text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[11px] text-blue-200">Total Skor Esai: <strong id="live-essay-total" class="text-white">0</strong> / <span id="live-essay-max">30</span></div>
+                                <div class="text-xs text-blue-200 mt-0.5">Kontribusi PG (<span id="lbl-w-pg">70</span>%): <strong id="live-contrib-pg">0.0</strong> + Esai (<span id="lbl-w-es">30</span>%): <strong id="live-contrib-es">0.0</strong></div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Nilai Akhir</div>
+                                <div id="live-final-score" class="text-2xl font-extrabold text-amber-400">0.0</div>
+                            </div>
+                        </div>
+
+                        <button onclick="saveStudentRecord()" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>Simpan ke Rekap Nilai</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: REKAP NILAI & EKSPOR EXCEL                         -->
+        <!-- ========================================================= -->
+        <section id="tab-recap" class="hidden space-y-6">
+            <!-- Kartu Ringkasan Statistik Kelas -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-medium text-slate-500">Jumlah Siswa Terpindai</div>
+                    <div id="stat-total-students" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-medium text-slate-500">Rata-Rata Nilai Akhir</div>
+                    <div id="stat-avg-score" class="text-2xl font-bold text-blue-700 mt-1">0.0</div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-medium text-slate-500">Nilai Tertinggi</div>
+                    <div id="stat-max-score" class="text-2xl font-bold text-emerald-600 mt-1">0.0</div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-medium text-slate-500">Nilai Terendah</div>
+                    <div id="stat-min-score" class="text-2xl font-bold text-rose-600 mt-1">0.0</div>
+                </div>
+            </div>
+
+            <!-- Panel Tabel & Tombol Ekspor -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-bold text-slate-800 text-base">Daftar Rekapitulasi Nilai LJK & Esai</h2>
+                        <p class="text-xs text-slate-500" id="recap-subtitle">SMPN 1 Cilamaya Wetan • Mapel: Informatika • Kelas: VII A</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="exportToExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>Unduh Rekap Excel (.xlsx)</span>
+                        </button>
+                        <button onclick="clearAllRecords()" class="px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-xl transition">
+                            Hapus Semua
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabel Responsif -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3 px-4">No</th>
+                                <th class="py-3 px-4">Nomor Peserta</th>
+                                <th class="py-3 px-4">Nama Peserta</th>
+                                <th class="py-3 px-4 text-center">Benar PG</th>
+                                <th class="py-3 px-4 text-right">Skor PG</th>
+                                <th class="py-3 px-4">Rincian Skor Esai</th>
+                                <th class="py-3 px-4 text-right">Total Esai</th>
+                                <th class="py-3 px-4 text-right">Nilai Akhir</th>
+                                <th class="py-3 px-4 text-center">Status</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recap-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Diisi secara dinamis -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State Tabel -->
+                <div id="recap-empty-state" class="p-10 text-center text-slate-400 space-y-2">
+                    <i data-lucide="folder-open" class="w-10 h-10 mx-auto text-slate-300"></i>
+                    <p class="text-sm font-medium text-slate-600">Belum ada data nilai yang tersimpan</p>
+                    <p class="text-xs">Silakan pindai lembar LJK pada tab <strong>"2. Pindai & AI Esai"</strong> lalu klik Simpan ke Rekap Nilai.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Kredit Pengembang -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-blue-900">LJK Scanner Pro</span>
+                <span>—</span>
+                <span>Pemindai LJK PG & Esai Otomatis</span>
+            </div>
+            <div class="text-center sm:text-right">
+                Developed by <strong class="text-slate-800">Devidly Rosihan Anwar, S.Kom</strong> • Unit Kerja: <strong class="text-blue-800">SMPN 1 Cilamaya Wetan</strong>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Detail Jawaban Siswa -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 id="modal-student-title" class="font-bold text-slate-800">Detail Jawaban Siswa</h3>
+                    <p id="modal-student-sub" class="text-xs text-slate-500"></p>
+                </div>
+                <button onclick="closeDetailModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-detail-body" class="p-4 overflow-y-auto space-y-4 text-xs">
+                <!-- Diisi oleh JS -->
+            </div>
+            <div class="p-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+                <button onclick="closeDetailModal()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-xl">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // STATE GLOBAL APLIKASI
+        // =========================================================================
+        const OPTIONS = ['A', 'B', 'C', 'D'];
+        const apiKey = ""; // Disediakan otomatis oleh runtime Canvas untuk Gemini API
+
+        let state = {
+            questionCount: 50,
+            answerKey: Array(50).fill('A'),
+            detectedAnswers: Array(50).fill(null), // 'A', 'B', 'C', 'D', 'MULTI', atau null
+            essayRubrics: [
+                { id: 1, prompt: 'Sebutkan 3 contoh perangkat keras input (masukan) pada komputer!', keyword: 'Keyboard, mouse, scanner, mikrofon, webcam (minimal 3 benar)', maxScore: 6 },
+                { id: 2, prompt: 'Jelaskan fungsi utama CPU (Central Processing Unit)!', keyword: 'Otak komputer yang memproses instruksi, menghitung aritmatika, dan mengendalikan operasi sistem', maxScore: 6 },
+                { id: 3, prompt: 'Apa perbedaan utama antara RAM dan Harddisk/SSD?', keyword: 'RAM bersifat sementara (volatile) saat komputer menyala, sedangkan Harddisk/SSD menyimpan data permanen', maxScore: 6 },
+                { id: 4, prompt: 'Sebutkan 2 contoh sistem operasi yang digunakan pada komputer atau ponsel!', keyword: 'Windows, Linux, macOS, Android, iOS', maxScore: 6 },
+                { id: 5, prompt: 'Mengapa kita perlu membuat password yang kuat pada akun digital?', keyword: 'Mencegah peretasan, menjaga kerahasiaan data pribadi, keamanan akun', maxScore: 6 }
+            ],
+            currentEssayScores: [0, 0, 0, 0, 0],
+            currentEssayReasons: ['', '', '', '', ''],
+            currentAiTranscription: '',
+            isAiGraded: false,
+            currentImage: null,
+            webcamStream: null,
+            calibration: { x: 0.08, y: 0.44, w: 0.84, h: 0.26, essayY: 0.72 },
+            threshold: 45,
+            records: []
+        };
+
+        // Inisialisasi awal saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set tanggal hari ini secara default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('exam-date').value = today;
+
+            lucide.createIcons();
+            fillSampleKey(false);
+            renderAnswerKeyGrid();
+            renderEssayRubricList();
+            renderEssayScoreInputs();
+            renderDetectedChips();
+            recalculateLiveScore();
+            updateRecapUI();
+        });
+
+        // =========================================================================
+        // UTILITAS NOTIFIKASI TOAST
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-rose-800 text-white border-rose-600',
+                warning: 'bg-amber-700 text-white border-amber-500',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // =========================================================================
+        // NAVIGASI TAB
+        // =========================================================================
+        function switchTab(tabName) {
+            ['setup', 'scan', 'recap'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-btn-${t}`);
+                btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+                btn.classList.add('text-blue-200');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-blue-200');
+
+            if (tabName === 'scan') {
+                renderEssayScoreInputs();
+                recalculateLiveScore();
+            } else if (tabName === 'recap') {
+                updateRecapUI();
+            }
+        }
+
+        // =========================================================================
+        // TAB 1: PENGATURAN, KUNCI JAWABAN PG & RUBRIK ESAI
+        // =========================================================================
+        function syncWeights(changed) {
+            const pgInput = document.getElementById('weight-pg');
+            const essayInput = document.getElementById('weight-essay');
+            let pg = parseInt(pgInput.value) || 0;
+            let essay = parseInt(essayInput.value) || 0;
+
+            if (changed === 'pg') {
+                pg = Math.max(0, Math.min(100, pg));
+                pgInput.value = pg;
+                essayInput.value = 100 - pg;
+            } else {
+                essay = Math.max(0, Math.min(100, essay));
+                essayInput.value = essay;
+                pgInput.value = 100 - essay;
+            }
+            recalculateLiveScore();
+        }
+
+        function handleQuestionCountChange() {
+            const input = document.getElementById('exam-qcount');
+            let count = parseInt(input.value) || 50;
+            count = Math.max(5, Math.min(50, count));
+            input.value = count;
+            state.questionCount = count;
+            renderAnswerKeyGrid();
+            renderDetectedChips();
+            recalculateLiveScore();
+        }
+
+        // --- Manajemen Rubrik Esai ---
+        function getTotalMaxEssayScore() {
+            return state.essayRubrics.reduce((acc, item) => acc + (parseFloat(item.maxScore) || 0), 0);
+        }
+
+        function renderEssayRubricList() {
+            const list = document.getElementById('essay-rubric-list');
+            list.innerHTML = '';
+
+            state.essayRubrics.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-md">Esai No. ${idx + 1}</span>
+                        <div class="flex items-center gap-2">
+                            <label class="text-[11px] text-slate-600 font-medium">Skor Maks:</label>
+                            <input type="number" min="1" max="100" value="${item.maxScore}" onchange="updateRubricField(${idx}, 'maxScore', this.value)" class="w-16 px-2 py-1 text-xs font-bold text-center rounded-lg border border-slate-300 bg-white">
+                            ${state.essayRubrics.length > 1 ? `
+                                <button onclick="removeEssayRubricItem(${idx})" title="Hapus nomor esai" class="p-1 text-rose-500 hover:bg-rose-100 rounded-md transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div>
+                        <input type="text" value="${escapeHtml(item.prompt)}" onchange="updateRubricField(${idx}, 'prompt', this.value)" placeholder="Pertanyaan / Topik Soal (opsional)" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:ring-1 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <textarea rows="2" onchange="updateRubricField(${idx}, 'keyword', this.value)" placeholder="Kunci Jawaban Ideal / Kata Kunci Penilaian..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-indigo-200 bg-white focus:ring-1 focus:ring-indigo-500">${escapeHtml(item.keyword)}</textarea>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            document.getElementById('total-essay-max-badge').textContent = `Total Maks: ${getTotalMaxEssayScore()}`;
+            lucide.createIcons();
+        }
+
+        function updateRubricField(idx, field, value) {
+            if (field === 'maxScore') {
+                state.essayRubrics[idx].maxScore = Math.max(1, parseFloat(value) || 1);
+                document.getElementById('total-essay-max-badge').textContent = `Total Maks: ${getTotalMaxEssayScore()}`;
+            } else {
+                state.essayRubrics[idx][field] = value;
+            }
+            renderEssayScoreInputs();
+            recalculateLiveScore();
+        }
+
+        function addEssayRubricItem() {
+            const nextNo = state.essayRubrics.length + 1;
+            state.essayRubrics.push({
+                id: nextNo,
+                prompt: `Pertanyaan Esai Nomor ${nextNo}`,
+                keyword: 'Tuliskan poin kunci jawaban yang benar di sini',
+                maxScore: 5
+            });
+            state.currentEssayScores.push(0);
+            state.currentEssayReasons.push('');
+            renderEssayRubricList();
+            renderEssayScoreInputs();
+            recalculateLiveScore();
+        }
+
+        function removeEssayRubricItem(idx) {
+            state.essayRubrics.splice(idx, 1);
+            state.currentEssayScores.splice(idx, 1);
+            state.currentEssayReasons.splice(idx, 1);
+            renderEssayRubricList();
+            renderEssayScoreInputs();
+            recalculateLiveScore();
+        }
+
+        function resetSampleRubric() {
+            state.essayRubrics = [
+                { id: 1, prompt: 'Sebutkan 3 contoh perangkat keras input (masukan) pada komputer!', keyword: 'Keyboard, mouse, scanner, mikrofon, webcam (minimal 3 benar)', maxScore: 6 },
+                { id: 2, prompt: 'Jelaskan fungsi utama CPU (Central Processing Unit)!', keyword: 'Otak komputer yang memproses instruksi, menghitung aritmatika, dan mengendalikan operasi sistem', maxScore: 6 },
+                { id: 3, prompt: 'Apa perbedaan utama antara RAM dan Harddisk/SSD?', keyword: 'RAM bersifat sementara (volatile) saat komputer menyala, sedangkan Harddisk/SSD menyimpan data permanen', maxScore: 6 },
+                { id: 4, prompt: 'Sebutkan 2 contoh sistem operasi yang digunakan pada komputer atau ponsel!', keyword: 'Windows, Linux, macOS, Android, iOS', maxScore: 6 },
+                { id: 5, prompt: 'Mengapa kita perlu membuat password yang kuat pada akun digital?', keyword: 'Mencegah peretasan, menjaga kerahasiaan data pribadi, keamanan akun', maxScore: 6 }
+            ];
+            state.currentEssayScores = [0, 0, 0, 0, 0];
+            state.currentEssayReasons = ['', '', '', '', ''];
+            renderEssayRubricList();
+            renderEssayScoreInputs();
+            recalculateLiveScore();
+            showToast('Rubrik contoh 5 soal esai dimuat.', 'success');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- Grid Kunci Jawaban Pilihan Ganda ---
+        function renderAnswerKeyGrid() {
+            const grid = document.getElementById('answer-key-grid');
+            grid.innerHTML = '';
+
+            const colSize = 10;
+            const totalCols = Math.ceil(state.questionCount / colSize);
+
+            for (let c = 0; c < totalCols; c++) {
+                const colDiv = document.createElement('div');
+                colDiv.className = 'bg-slate-50 rounded-xl border border-slate-200 p-2.5 space-y-1.5';
+
+                const start = c * colSize;
+                const end = Math.min(start + colSize, state.questionCount);
+
+                const header = document.createElement('div');
+                header.className = 'text-[11px] font-bold text-slate-400 uppercase px-1 pb-1 border-b border-slate-200 flex justify-between';
+                header.innerHTML = `<span>No ${start + 1}–${end}</span><span>Kunci</span>`;
+                colDiv.appendChild(header);
+
+                for (let i = start; i < end; i++) {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between py-0.5 px-1 rounded hover:bg-white';
+
+                    const numLabel = document.createElement('span');
+                    numLabel.className = 'text-xs font-semibold text-slate-600 w-6';
+                    numLabel.textContent = `${i + 1}.`;
+
+                    const btnGroup = document.createElement('div');
+                    btnGroup.className = 'flex gap-1';
+
+                    OPTIONS.forEach(opt => {
+                        const btn = document.createElement('button');
+                        const isSelected = state.answerKey[i] === opt;
+                        btn.type = 'button';
+                        btn.textContent = opt;
+                        btn.className = `w-6 h-6 rounded-full text-[11px] font-bold transition ${
+                            isSelected
+                                ? 'bg-blue-600 text-white shadow-xs'
+                                : 'bg-white text-slate-600 border border-slate-300 hover:border-blue-400'
+                        }`;
+                        btn.onclick = () => {
+                            state.answerKey[i] = opt;
+                            renderAnswerKeyGrid();
+                            recalculateLiveScore();
+                            if (state.currentImage) drawLJKCanvas();
+                        };
+                        btnGroup.appendChild(btn);
+                    });
+
+                    row.appendChild(numLabel);
+                    row.appendChild(btnGroup);
+                    colDiv.appendChild(row);
+                }
+
+                grid.appendChild(colDiv);
+            }
+        }
+
+        function applyQuickKey() {
+            const raw = document.getElementById('quick-key-input').value.toUpperCase().replace(/[^ABCD]/g, '');
+            if (!raw.length) {
+                showToast('Masukkan huruf A, B, C, atau D terlebih dahulu.', 'warning');
+                return;
+            }
+            for (let i = 0; i < Math.min(raw.length, 50); i++) {
+                state.answerKey[i] = raw[i];
+            }
+            renderAnswerKeyGrid();
+            recalculateLiveScore();
+            if (state.currentImage) drawLJKCanvas();
+            showToast(`Berhasil menerapkan ${Math.min(raw.length, 50)} kunci jawaban!`, 'success');
+        }
+
+        function fillSampleKey(notify = true) {
+            const samplePattern = "ABCDABDCBACDABDCABCDABDCBACDABDCABCDABDCBACDABDCAB";
+            for (let i = 0; i < 50; i++) {
+                state.answerKey[i] = samplePattern[i % samplePattern.length];
+            }
+            document.getElementById('quick-key-input').value = samplePattern;
+            renderAnswerKeyGrid();
+            recalculateLiveScore();
+            if (state.currentImage) drawLJKCanvas();
+            if (notify) showToast('Contoh kunci jawaban 50 soal telah diisi.', 'success');
+        }
+
+        function clearAnswerKey() {
+            state.answerKey = Array(50).fill(null);
+            document.getElementById('quick-key-input').value = '';
+            renderAnswerKeyGrid();
+            recalculateLiveScore();
+            if (state.currentImage) drawLJKCanvas();
+            showToast('Kunci jawaban direset.', 'info');
+        }
+
+        // =========================================================================
+        // TAB 2: INPUT GAMBAR LJK, KAMERA & SIMULASI LJK KARAWANG
+        // =========================================================================
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.currentImage = img;
+                    resetEssayAiState();
+                    document.getElementById('canvas-placeholder').classList.add('hidden');
+                    setCalibrationSliders(8, 44, 84, 26, 72);
+                    runOMRDetection();
+                    extractEssayCrop();
+                    showToast('Foto LJK berhasil dimuat dan dipindai!', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function toggleWebcam() {
+            const wrapper = document.getElementById('webcam-wrapper');
+            if (!wrapper.classList.contains('hidden')) {
+                stopWebcam();
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1280 } }
+                });
+                state.webcamStream = stream;
+                const video = document.getElementById('webcam-video');
+                video.srcObject = stream;
+                wrapper.classList.remove('hidden');
+            } catch (err) {
+                showToast('Kamera tidak dapat diakses. Gunakan tombol "Unggah Foto LJK" atau "Simulasi LJK Contoh".', 'error');
+            }
+        }
+
+        function stopWebcam() {
+            if (state.webcamStream) {
+                state.webcamStream.getTracks().forEach(track => track.stop());
+                state.webcamStream = null;
+            }
+            document.getElementById('webcam-wrapper').classList.add('hidden');
+        }
+
+        function captureWebcamFrame() {
+            const video = document.getElementById('webcam-video');
+            if (!video.videoWidth) return;
+
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = video.videoWidth;
+            offCanvas.height = video.videoHeight;
+            const ctx = offCanvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            const img = new Image();
+            img.onload = () => {
+                state.currentImage = img;
+                resetEssayAiState();
+                document.getElementById('canvas-placeholder').classList.add('hidden');
+                stopWebcam();
+                runOMRDetection();
+                extractEssayCrop();
+                showToast('Gambar dari kamera berhasil dipindai!', 'success');
+            };
+            img.src = offCanvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        function rotateImage90() {
+            if (!state.currentImage) return;
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = state.currentImage.height;
+            offCanvas.height = state.currentImage.width;
+            const ctx = offCanvas.getContext('2d');
+            ctx.translate(offCanvas.width / 2, offCanvas.height / 2);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(state.currentImage, -state.currentImage.width / 2, -state.currentImage.height / 2);
+
+            const rotatedImg = new Image();
+            rotatedImg.onload = () => {
+                state.currentImage = rotatedImg;
+                runOMRDetection();
+                extractEssayCrop();
+            };
+            rotatedImg.src = offCanvas.toDataURL();
+        }
+
+        function quickFillStudent() {
+            const idx = state.records.length + 1;
+            document.getElementById('student-id').value = `26-277-${String(325 + idx).padStart(3, '0')}`;
+            document.getElementById('student-name').value = `Peserta Ujian ${idx}`;
+            showToast('Identitas peserta diisi cepat.', 'info');
+        }
+
+        // Membuat gambar LJK digital realistis (Format Kabupaten Karawang + 5 Jawaban Esai Tulisan Tangan)
+        function loadSimulatedLJK() {
+            const simStudents = [
+                {
+                    id: '26-277-326',
+                    name: 'JIDAN ALAFGHANI',
+                    essayLines: [
+                        '1. Perangkat input: keyboard, mouse, dan scanner.',
+                        '2. CPU berfungsi sebagai otak komputer untuk memproses data dan instruksi.',
+                        '3. RAM menyimpan data sementara saat menyala, SSD menyimpan permanen.',
+                        '4. Contoh sistem operasi: Windows dan Android.',
+                        '5. Supaya akun aman dan data pribadi tidak diretas orang lain.'
+                    ]
+                },
+                {
+                    id: '26-277-327',
+                    name: 'SITI NURHALIZA',
+                    essayLines: [
+                        '1. Keyboard dan mouse saja.',
+                        '2. CPU adalah tempat mengolah perhitungan dan mengontrol perangkat.',
+                        '3. RAM lebih cepat tapi datanya hilang kalau listrik mati, harddisk permanen.',
+                        '4. Linux, macOS, dan Windows.',
+                        '5. Agar tidak mudah dibobol hacker.'
+                    ]
+                },
+                {
+                    id: '26-277-328',
+                    name: 'AHMAD FAUZAN',
+                    essayLines: [
+                        '1. Webcam, mikrofon, keyboard, mouse.',
+                        '2. Untuk menyalakan monitor.',
+                        '3. RAM untuk menyimpan foto permanen.',
+                        '4. Android dan iOS.',
+                        '5. Supaya password tidak mudah ditebak orang lain.'
+                    ]
+                }
+            ];
+            const pick = simStudents[state.records.length % simStudents.length];
+
+            const w = 900;
+            const h = 1280;
+            const off = document.createElement('canvas');
+            off.width = w;
+            off.height = h;
+            const ctx = off.getContext('2d');
+
+            // Kertas putih bersih
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, w, h);
+
+            // Border luar LJK
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(30, 30, w - 60, h - 60);
+
+            // Header Dinas Pendidikan Kabupaten Karawang
+            ctx.fillStyle = '#1e40af';
+            ctx.fillRect(42, 42, w - 84, 72);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PEMERINTAH KABUPATEN KARAWANG', w / 2, 72);
+            ctx.font = 'bold 15px Inter, sans-serif';
+            ctx.fillText('DINAS PENDIDIKAN DAN KEBUDAYAAN - LEMBAR JAWABAN KOMPUTER', w / 2, 98);
+
+            // Kotak Identitas & Nomor Peserta
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(42, 126, 480, 380);
+            ctx.strokeRect(534, 126, 324, 380);
+
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`NAMA PESERTA : ${pick.name}`, 56, 152);
+            ctx.fillText(`NOMOR PESERTA: ${pick.id}`, 548, 152);
+            ctx.fillText(`UNIT KERJA   : ${document.getElementById('exam-school').value.toUpperCase()}`, 548, 178);
+            ctx.fillText(`MATA PELAJARAN: ${document.getElementById('exam-subject').value.toUpperCase()}`, 548, 204);
+
+            // Grid Nama Simulasi
+            ctx.fillStyle = '#cbd5e1';
+            for (let r = 0; r < 14; r++) {
+                for (let c = 0; c < 18; c++) {
+                    ctx.beginPath();
+                    ctx.arc(65 + c * 25, 180 + r * 22, 7, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+
+            // Header Blok Jawaban PG
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(42, 520, w - 84, 28);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('JAWABAN (Hitamkan salah satu pilihan jawaban yang benar)', w / 2, 539);
+
+            // Gambar 50 soal (5 kolom x 10 baris) di area cal-x=8%, cal-y=44%, cal-w=84%, cal-h=26%
+            const areaX = w * 0.08;
+            const areaY = h * 0.44;
+            const areaW = w * 0.84;
+            const areaH = h * 0.26;
+
+            ctx.strokeStyle = '#93c5fd';
+            ctx.strokeRect(areaX - 10, areaY - 8, areaW + 20, areaH + 16);
+
+            const colW = areaW / 5;
+            const rowH = areaH / 10;
+
+            for (let q = 0; q < 50; q++) {
+                const col = Math.floor(q / 10);
+                const row = q % 10;
+                const baseX = areaX + col * colW;
+                const centerY = areaY + (row + 0.5) * rowH;
+
+                ctx.fillStyle = '#1e3a8a';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(`${q + 1}`, baseX + 18, centerY + 4);
+
+                let chosenOpt = state.answerKey[q] || 'A';
+                const rand = Math.random();
+                if (rand > 0.84) {
+                    const others = OPTIONS.filter(o => o !== chosenOpt);
+                    chosenOpt = others[Math.floor(Math.random() * others.length)];
+                }
+
+                OPTIONS.forEach((opt, optIdx) => {
+                    const cx = baseX + 34 + optIdx * ((colW - 42) / 4);
+                    ctx.beginPath();
+                    ctx.arc(cx, centerY, 8.5, 0, Math.PI * 2);
+
+                    if (opt === chosenOpt) {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fill();
+                    } else {
+                        ctx.strokeStyle = '#3b82f6';
+                        ctx.lineWidth = 1.2;
+                        ctx.stroke();
+                        ctx.fillStyle = '#3b82f6';
+                        ctx.font = '9px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(opt, cx, centerY + 3);
+                    }
+                });
+            }
+
+            // Bagian Bawah: LEMBAR ESSAI
+            const essayY = h * 0.72;
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(42, essayY, w - 84, 28);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('LEMBAR ESSAI', w / 2, essayY + 19);
+
+            ctx.strokeStyle = '#3b82f6';
+            ctx.strokeRect(42, essayY + 28, w - 84, h - essayY - 70);
+
+            // Garis tulis esai
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            for (let ly = essayY + 62; ly < h - 55; ly += 42) {
+                ctx.beginPath();
+                ctx.moveTo(56, ly);
+                ctx.lineTo(w - 56, ly);
+                ctx.stroke();
+            }
+
+            // Simulasi tulisan tangan siswa yang jelas dibaca oleh Vision AI
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'italic 19px Georgia, serif';
+            ctx.textAlign = 'left';
+            pick.essayLines.forEach((line, idx) => {
+                ctx.fillText(line, 64, essayY + 56 + idx * 42);
+            });
+
+            const simImg = new Image();
+            simImg.onload = () => {
+                state.currentImage = simImg;
+                resetEssayAiState();
+                document.getElementById('canvas-placeholder').classList.add('hidden');
+                document.getElementById('student-id').value = pick.id;
+                document.getElementById('student-name').value = pick.name;
+                setCalibrationSliders(8, 44, 84, 26, 72);
+                runOMRDetection();
+                extractEssayCrop();
+                showToast(`Simulasi LJK (${pick.name}) dimuat! Klik "Nilai Esai Otomatis dengan AI" untuk menguji AI.`, 'success');
+            };
+            simImg.src = off.toDataURL('image/png');
+        }
+
+        // =========================================================================
+        // ALGORITMA DETEKSI OMR (OPTICAL MARK RECOGNITION) PADA KANVAS
+        // =========================================================================
+        function setCalibrationSliders(x, y, w, h, essayY) {
+            document.getElementById('cal-x').value = x;
+            document.getElementById('cal-y').value = y;
+            document.getElementById('cal-w').value = w;
+            document.getElementById('cal-h').value = h;
+            document.getElementById('cal-essay-y').value = essayY;
+            document.getElementById('essay-crop-val').textContent = `${essayY}%`;
+            state.calibration = { x: x / 100, y: y / 100, w: w / 100, h: h / 100, essayY: essayY / 100 };
+        }
+
+        function updateCalibration() {
+            state.calibration.x = parseFloat(document.getElementById('cal-x').value) / 100;
+            state.calibration.y = parseFloat(document.getElementById('cal-y').value) / 100;
+            state.calibration.w = parseFloat(document.getElementById('cal-w').value) / 100;
+            state.calibration.h = parseFloat(document.getElementById('cal-h').value) / 100;
+            if (state.currentImage) {
+                runOMRDetection();
+            }
+        }
+
+        function updateEssayCropArea() {
+            const val = parseFloat(document.getElementById('cal-essay-y').value);
+            document.getElementById('essay-crop-val').textContent = `${val}%`;
+            state.calibration.essayY = val / 100;
+            if (state.currentImage) {
+                extractEssayCrop();
+                drawLJKCanvas();
+            }
+        }
+
+        function runOMRDetection() {
+            const thresholdPct = parseInt(document.getElementById('omr-threshold').value) || 45;
+            document.getElementById('threshold-val').textContent = `${thresholdPct}%`;
+            state.threshold = thresholdPct;
+
+            if (!state.currentImage) return;
+
+            const canvas = document.getElementById('ljk-canvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            canvas.width = state.currentImage.width;
+            canvas.height = state.currentImage.height;
+            ctx.drawImage(state.currentImage, 0, 0);
+
+            const areaX = canvas.width * state.calibration.x;
+            const areaY = canvas.height * state.calibration.y;
+            const areaW = canvas.width * state.calibration.w;
+            const areaH = canvas.height * state.calibration.h;
+
+            const colW = areaW / 5;
+            const rowH = areaH / 10;
+            const sampleRadius = Math.max(3, Math.floor(Math.min(colW, rowH) * 0.22));
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imgData.data;
+
+            for (let q = 0; q < state.questionCount; q++) {
+                const col = Math.floor(q / 10);
+                const row = q % 10;
+                const baseX = areaX + col * colW;
+                const centerY = areaY + (row + 0.5) * rowH;
+
+                let darknessScores = [];
+
+                OPTIONS.forEach((opt, optIdx) => {
+                    const cx = Math.round(baseX + 34 * (canvas.width / 900) + optIdx * ((colW - 42 * (canvas.width / 900)) / 4));
+                    const cy = Math.round(centerY);
+
+                    let totalDarkness = 0;
+                    let pixelCount = 0;
+
+                    for (let dy = -sampleRadius; dy <= sampleRadius; dy++) {
+                        for (let dx = -sampleRadius; dx <= sampleRadius; dx++) {
+                            if (dx * dx + dy * dy <= sampleRadius * sampleRadius) {
+                                const px = cx + dx;
+                                const py = cy + dy;
+                                if (px >= 0 && px < canvas.width && py >= 0 && py < canvas.height) {
+                                    const idx = (py * canvas.width + px) * 4;
+                                    const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+                                    totalDarkness += (255 - lum) / 255;
+                                    pixelCount++;
+                                }
+                            }
+                        }
+                    }
+
+                    const avgDarkness = pixelCount > 0 ? (totalDarkness / pixelCount) * 100 : 0;
+                    darknessScores.push({ opt, score: avgDarkness });
+                });
+
+                darknessScores.sort((a, b) => b.score - a.score);
+                const darkest = darknessScores[0];
+                const secondDarkest = darknessScores[1];
+
+                const isMarked = darkest.score >= thresholdPct && (darkest.score - secondDarkest.score) >= 8;
+                const isDouble = darkest.score >= thresholdPct && secondDarkest.score >= thresholdPct && (darkest.score - secondDarkest.score) < 8;
+
+                if (isDouble) {
+                    state.detectedAnswers[q] = 'MULTI';
+                } else if (isMarked) {
+                    state.detectedAnswers[q] = darkest.opt;
+                } else {
+                    state.detectedAnswers[q] = null;
+                }
+            }
+
+            drawLJKCanvas();
+            renderDetectedChips();
+            recalculateLiveScore();
+        }
+
+        function drawLJKCanvas() {
+            if (!state.currentImage) return;
+            const canvas = document.getElementById('ljk-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = state.currentImage.width;
+            canvas.height = state.currentImage.height;
+            ctx.drawImage(state.currentImage, 0, 0);
+
+            if (!document.getElementById('show-grid-overlay').checked) return;
+
+            const areaX = canvas.width * state.calibration.x;
+            const areaY = canvas.height * state.calibration.y;
+            const areaW = canvas.width * state.calibration.w;
+            const areaH = canvas.height * state.calibration.h;
+
+            // Bingkai blok PG
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.85)';
+            ctx.lineWidth = Math.max(2, canvas.width * 0.003);
+            ctx.setLineDash([8, 5]);
+            ctx.strokeRect(areaX, areaY, areaW, areaH);
+
+            // Bingkai area potong Lembar Esai
+            const essayStartY = canvas.height * state.calibration.essayY;
+            const essayHeight = canvas.height - essayStartY - (canvas.height * 0.02);
+            ctx.strokeStyle = 'rgba(99, 102, 241, 0.9)';
+            ctx.strokeRect(canvas.width * 0.04, essayStartY, canvas.width * 0.92, essayHeight);
+            ctx.setLineDash([]);
+
+            const colW = areaW / 5;
+            const rowH = areaH / 10;
+            const boxSize = Math.max(12, Math.min(colW, rowH) * 0.68);
+
+            for (let q = 0; q < state.questionCount; q++) {
+                const col = Math.floor(q / 10);
+                const row = q % 10;
+                const baseX = areaX + col * colW;
+                const centerY = areaY + (row + 0.5) * rowH;
+
+                const detected = state.detectedAnswers[q];
+                const correctKey = state.answerKey[q];
+
+                OPTIONS.forEach((opt, optIdx) => {
+                    const cx = baseX + 34 * (canvas.width / 900) + optIdx * ((colW - 42 * (canvas.width / 900)) / 4);
+
+                    if (detected === opt) {
+                        const isOk = (opt === correctKey);
+                        ctx.fillStyle = isOk ? 'rgba(16, 185, 129, 0.45)' : 'rgba(244, 63, 94, 0.45)';
+                        ctx.strokeStyle = isOk ? '#059669' : '#e11d48';
+                        ctx.lineWidth = 2;
+                        ctx.fillRect(cx - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize);
+                        ctx.strokeRect(cx - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize);
+                    } else if ((detected === null || detected === 'MULTI') && opt === correctKey) {
+                        ctx.fillStyle = 'rgba(251, 191, 36, 0.45)';
+                        ctx.strokeStyle = '#d97706';
+                        ctx.lineWidth = 2;
+                        ctx.fillRect(cx - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize);
+                        ctx.strokeRect(cx - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize);
+                    }
+                });
+            }
+        }
+
+        function extractEssayCrop() {
+            if (!state.currentImage) return;
+            const essayCanvas = document.getElementById('essay-crop-canvas');
+            const ctx = essayCanvas.getContext('2d');
+
+            const cropY = state.currentImage.height * state.calibration.essayY;
+            const cropH = Math.max(40, state.currentImage.height - cropY - (state.currentImage.height * 0.02));
+
+            essayCanvas.width = state.currentImage.width;
+            essayCanvas.height = cropH;
+
+            ctx.drawImage(
+                state.currentImage,
+                0, cropY, state.currentImage.width, cropH,
+                0, 0, essayCanvas.width, essayCanvas.height
+            );
+            document.getElementById('essay-placeholder-text').classList.add('hidden');
+        }
+
+        function renderDetectedChips() {
+            const container = document.getElementById('detected-answers-list');
+            container.innerHTML = '';
+
+            for (let i = 0; i < state.questionCount; i++) {
+                const ans = state.detectedAnswers[i];
+                const key = state.answerKey[i];
+                const isCorrect = ans && ans !== 'MULTI' && ans === key;
+
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.title = `No ${i + 1}: Terdeteksi ${ans || 'Kosong'} (Kunci: ${key || '-'}). Klik untuk ubah manual.`;
+                chip.className = `px-1.5 py-1 rounded-md border font-mono text-[11px] font-semibold flex items-center justify-between transition ${
+                    isCorrect
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : ans === null || ans === 'MULTI'
+                            ? 'bg-amber-50 border-amber-200 text-amber-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`;
+
+                const displayAns = ans === 'MULTI' ? 'GND' : (ans || '-');
+                chip.innerHTML = `<span class="text-slate-400">${i + 1}:</span><span>${displayAns}</span>`;
+
+                chip.onclick = () => {
+                    const cycle = ['A', 'B', 'C', 'D', null];
+                    const nextIdx = (cycle.indexOf(ans) + 1) % cycle.length;
+                    state.detectedAnswers[i] = cycle[nextIdx];
+                    renderDetectedChips();
+                    recalculateLiveScore();
+                    drawLJKCanvas();
+                };
+
+                container.appendChild(chip);
+            }
+        }
+
+        // =========================================================================
+        // KOREKSI LEMBAR ESAI OTOMATIS DENGAN GEMINI AI (VISION + STRUCTURED JSON)
+        // =========================================================================
+        function resetEssayAiState() {
+            state.currentEssayScores = state.essayRubrics.map(() => 0);
+            state.currentEssayReasons = state.essayRubrics.map(() => '');
+            state.currentAiTranscription = '';
+            state.isAiGraded = false;
+            document.getElementById('essay-ai-badge').classList.add('hidden');
+            document.getElementById('ai-feedback-box').classList.add('hidden');
+            renderEssayScoreInputs();
+            recalculateLiveScore();
+        }
+
+        function renderEssayScoreInputs() {
+            const container = document.getElementById('essay-per-item-scores');
+            container.innerHTML = '';
+
+            state.essayRubrics.forEach((rubric, idx) => {
+                const scoreVal = state.currentEssayScores[idx] ?? 0;
+                const reasonVal = state.currentEssayReasons[idx] || '';
+
+                const row = document.createElement('div');
+                row.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-xs font-bold text-slate-800">Esai No. ${idx + 1}</span>
+                            <span class="text-[11px] text-slate-500 ml-1 truncate">(${escapeHtml(rubric.prompt)})</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input type="number" step="0.5" min="0" max="${rubric.maxScore}" value="${scoreVal}"
+                                oninput="updateManualEssayItemScore(${idx}, this.value)"
+                                class="w-16 px-2 py-1 text-right font-bold text-sm text-indigo-900 bg-white border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <span class="text-xs font-semibold text-slate-500">/ ${rubric.maxScore}</span>
+                        </div>
+                    </div>
+                    ${reasonVal ? `
+                        <div class="text-[11px] text-indigo-800 bg-indigo-50/80 px-2.5 py-1.5 rounded-lg border border-indigo-100 flex items-start gap-1.5">
+                            <i data-lucide="message-square-quote" class="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5"></i>
+                            <span>${escapeHtml(reasonVal)}</span>
+                        </div>
+                    ` : ''}
+                `;
+                container.appendChild(row);
+            });
+
+            lucide.createIcons();
+        }
+
+        function updateManualEssayItemScore(idx, val) {
+            const maxS = parseFloat(state.essayRubrics[idx].maxScore) || 10;
+            let num = parseFloat(val);
+            if (isNaN(num)) num = 0;
+            num = Math.max(0, Math.min(maxS, num));
+            state.currentEssayScores[idx] = num;
+            recalculateLiveScore();
+        }
+
+        // Helper Exponential Backoff untuk Gemini API
+        async function fetchGeminiWithRetry(url, payload, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function gradeEssayWithAI() {
+            if (!state.currentImage) {
+                showToast('Silakan muat gambar LJK atau klik "Simulasi LJK Contoh" terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const essayCanvas = document.getElementById('essay-crop-canvas');
+            if (!essayCanvas.width || !essayCanvas.height) {
+                showToast('Potongan gambar esai belum tersedia.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btn-ai-grade');
+            const btnText = document.getElementById('btn-ai-grade-text');
+            btn.disabled = true;
+            btnText.textContent = 'AI sedang membaca tulisan tangan & menilai...';
+
+            try {
+                // Konversi potongan gambar Lembar Esai menjadi Base64 PNG
+                const dataUrl = essayCanvas.toDataURL('image/png');
+                const base64ImageData = dataUrl.split(',')[1];
+
+                // Susun daftar rubrik & kunci jawaban untuk prompt AI
+                const rubricDescription = state.essayRubrics.map((r, i) => (
+                    `Nomor ${i + 1}:\n- Pertanyaan: ${r.prompt}\n- Kunci Jawaban Ideal / Kata Kunci: ${r.keyword}\n- Skor Maksimal: ${r.maxScore}`
+                )).join('\n\n');
+
+                const promptText = `Anda adalah asisten guru profesional di ${document.getElementById('exam-school').value || 'SMPN 1 Cilamaya Wetan'} yang bertugas memeriksa jawaban esai siswa dari potongan gambar Lembar Essai LJK.
+
+Tugas Anda:
+1. Baca dan transkripsikan dengan teliti tulisan tangan/teks jawaban siswa pada gambar yang dilampirkan.
+2. Cocokkan jawaban siswa per nomor dengan Rubrik & Kunci Jawaban Ideal di bawah ini.
+3. Berikan skor angka yang adil dan objektif untuk setiap nomor (antara 0 hingga Skor Maksimal nomor tersebut, boleh desimal kelipatan 0.5 jika sebagian benar). Jika nomor tertentu tidak dijawab/kosong, berikan skor 0.
+4. Berikan alasan penilaian singkat (1 kalimat jelas dalam Bahasa Indonesia) untuk setiap nomor.
+
+RUBRIK & KUNCI JAWABAN ESAI:
+${rubricDescription}`;
+
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: promptText },
+                            {
+                                inlineData: {
+                                    mimeType: 'image/png',
+                                    data: base64ImageData
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                transcription: {
+                                    type: 'STRING',
+                                    description: 'Transkripsi lengkap tulisan tangan jawaban siswa yang terbaca dari gambar.'
+                                },
+                                items: {
+                                    type: 'ARRAY',
+                                    description: 'Hasil penilaian untuk setiap nomor soal esai sesuai urutan rubrik.',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            questionNumber: { type: 'INTEGER' },
+                                            score: { type: 'NUMBER' },
+                                            reason: { type: 'STRING' }
+                                        },
+                                        required: ['questionNumber', 'score', 'reason']
+                                    }
+                                }
+                            },
+                            required: ['transcription', 'items']
+                        }
+                    }
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const result = await fetchGeminiWithRetry(apiUrl, payload);
+
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) {
+                    throw new Error('Respons AI kosong atau tidak sesuai format.');
+                }
+
+                const parsed = JSON.parse(rawJsonText);
+
+                // Terapkan hasil AI ke state aplikasi
+                state.currentAiTranscription = parsed.transcription || '(Tidak ada teks terbaca)';
+                state.essayRubrics.forEach((rubric, idx) => {
+                    const aiItem = (parsed.items || []).find(it => it.questionNumber === idx + 1) || (parsed.items || [])[idx];
+                    if (aiItem) {
+                        const clampedScore = Math.max(0, Math.min(rubric.maxScore, Number(aiItem.score) || 0));
+                        state.currentEssayScores[idx] = clampedScore;
+                        state.currentEssayReasons[idx] = aiItem.reason || '';
+                    }
+                });
+
+                state.isAiGraded = true;
+
+                // Tampilkan UI hasil AI
+                document.getElementById('essay-ai-badge').classList.remove('hidden');
+                document.getElementById('ai-feedback-box').classList.remove('hidden');
+                document.getElementById('ai-transcription-text').textContent = state.currentAiTranscription;
+
+                renderEssayScoreInputs();
+                recalculateLiveScore();
+                showToast('Penilaian esai oleh AI selesai! Silakan tinjau atau edit skor jika perlu.', 'success');
+            } catch (error) {
+                showToast('Gagal memproses penilaian AI. Pastikan koneksi internet aktif atau isi skor manual.', 'error');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Nilai Esai Otomatis dengan AI';
+            }
+        }
+
+        // =========================================================================
+        // PERHITUNGAN SKOR AKHIR & PENYIMPANAN REKAP
+        // =========================================================================
+        function recalculateLiveScore() {
+            let correct = 0;
+            let wrong = 0;
+            let blank = 0;
+
+            for (let i = 0; i < state.questionCount; i++) {
+                const ans = state.detectedAnswers[i];
+                const key = state.answerKey[i];
+                if (!ans || ans === 'MULTI') {
+                    blank++;
+                } else if (ans === key) {
+                    correct++;
+                } else {
+                    wrong++;
+                }
+            }
+
+            const pgRaw100 = state.questionCount > 0 ? (correct / state.questionCount) * 100 : 0;
+
+            // Hitung skor esai
+            const maxEssayTotal = getTotalMaxEssayScore();
+            const currentEssayTotal = state.essayRubrics.reduce((sum, _, idx) => sum + (parseFloat(state.currentEssayScores[idx]) || 0), 0);
+            const essayRaw100 = maxEssayTotal > 0 ? (currentEssayTotal / maxEssayTotal) * 100 : 0;
+
+            // Bobot PG dan Esai
+            const weightPG = parseFloat(document.getElementById('weight-pg').value) || 0;
+            const weightEssay = parseFloat(document.getElementById('weight-essay').value) || 0;
+
+            const contribPG = (pgRaw100 * weightPG) / 100;
+            const contribEssay = (essayRaw100 * weightEssay) / 100;
+            const finalScore = contribPG + contribEssay;
+
+            document.getElementById('live-pg-correct').textContent = correct;
+            document.getElementById('live-pg-wrong').textContent = wrong;
+            document.getElementById('live-pg-blank').textContent = blank;
+            document.getElementById('live-pg-raw100').textContent = pgRaw100.toFixed(1);
+
+            document.getElementById('live-essay-total').textContent = currentEssayTotal.toFixed(1).replace(/\.0$/, '');
+            document.getElementById('live-essay-max').textContent = maxEssayTotal;
+            document.getElementById('lbl-w-pg').textContent = weightPG;
+            document.getElementById('lbl-w-es').textContent = weightEssay;
+            document.getElementById('live-contrib-pg').textContent = contribPG.toFixed(1);
+            document.getElementById('live-contrib-es').textContent = contribEssay.toFixed(1);
+            document.getElementById('live-final-score').textContent = finalScore.toFixed(1);
+
+            return {
+                correct,
+                wrong,
+                blank,
+                pgRaw100,
+                contribPG,
+                currentEssayTotal,
+                maxEssayTotal,
+                essayRaw100,
+                contribEssay,
+                finalScore
+            };
+        }
+
+        function saveStudentRecord() {
+            const studentId = document.getElementById('student-id').value.trim() || `26-277-${String(326 + state.records.length).padStart(3, '0')}`;
+            const studentName = document.getElementById('student-name').value.trim() || `Siswa ${state.records.length + 1}`;
+            const scores = recalculateLiveScore();
+
+            const record = {
+                uid: Date.now(),
+                studentId,
+                studentName,
+                questionCount: state.questionCount,
+                correct: scores.correct,
+                wrong: scores.wrong,
+                blank: scores.blank,
+                pgRaw100: Number(scores.pgRaw100.toFixed(2)),
+                contribPG: Number(scores.contribPG.toFixed(2)),
+                essayItemScores: state.essayRubrics.map((_, idx) => Number(state.currentEssayScores[idx] || 0)),
+                essayTotal: Number(scores.currentEssayTotal.toFixed(2)),
+                essayMax: scores.maxEssayTotal,
+                contribEssay: Number(scores.contribEssay.toFixed(2)),
+                finalScore: Number(scores.finalScore.toFixed(2)),
+                gradingMode: state.isAiGraded ? 'AI + Verifikasi Guru' : 'Manual Guru',
+                aiTranscription: state.currentAiTranscription,
+                aiReasons: [...state.currentEssayReasons],
+                answers: state.detectedAnswers.slice(0, state.questionCount)
+            };
+
+            const existingIdx = state.records.findIndex(r => r.studentId === studentId);
+            if (existingIdx >= 0) {
+                state.records[existingIdx] = record;
+                showToast(`Data nilai ${studentName} berhasil diperbarui!`, 'success');
+            } else {
+                state.records.push(record);
+                showToast(`Nilai ${studentName} (${record.finalScore}) tersimpan ke rekap!`, 'success');
+            }
+
+            updateRecapUI();
+        }
+
+        // =========================================================================
+        // TAB 3: REKAP NILAI & EKSPOR EXCEL (.XLSX)
+        // =========================================================================
+        function updateRecapUI() {
+            document.getElementById('recap-badge').textContent = state.records.length;
+
+            const school = document.getElementById('exam-school').value || 'SMPN 1 Cilamaya Wetan';
+            const subject = document.getElementById('exam-subject').value || '-';
+            const className = document.getElementById('exam-class').value || '-';
+            const wPG = document.getElementById('weight-pg').value;
+            const wEs = document.getElementById('weight-essay').value;
+            document.getElementById('recap-subtitle').textContent = `${school} • Mapel: ${subject} • Kelas: ${className} • Bobot PG ${wPG}% / Esai ${wEs}%`;
+
+            const tbody = document.getElementById('recap-table-body');
+            const emptyState = document.getElementById('recap-empty-state');
+            tbody.innerHTML = '';
+
+            if (state.records.length === 0) {
+                emptyState.classList.remove('hidden');
+                document.getElementById('stat-total-students').textContent = '0';
+                document.getElementById('stat-avg-score').textContent = '0.0';
+                document.getElementById('stat-max-score').textContent = '0.0';
+                document.getElementById('stat-min-score').textContent = '0.0';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            let sum = 0;
+            let max = -Infinity;
+            let min = Infinity;
+
+            state.records.forEach((rec, index) => {
+                sum += rec.finalScore;
+                if (rec.finalScore > max) max = rec.finalScore;
+                if (rec.finalScore < min) min = rec.finalScore;
+
+                const essayBreakdown = rec.essayItemScores.map((s, i) => `No.${i + 1}:${s}`).join(', ');
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-medium text-slate-500">${index + 1}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-700">${rec.studentId}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${rec.studentName}</td>
+                    <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-semibold text-xs">${rec.correct}/${rec.questionCount}</span></td>
+                    <td class="py-3 px-4 text-right text-slate-700 font-medium">${rec.contribPG.toFixed(1)}</td>
+                    <td class="py-3 px-4 text-xs font-mono text-slate-600">${essayBreakdown}</td>
+                    <td class="py-3 px-4 text-right text-indigo-700 font-semibold">${rec.essayTotal}/${rec.essayMax} <span class="text-[11px] text-slate-400">(${rec.contribEssay.toFixed(1)})</span></td>
+                    <td class="py-3 px-4 text-right font-extrabold text-blue-900">${rec.finalScore.toFixed(1)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${rec.gradingMode.includes('AI') ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">${rec.gradingMode}</span>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button onclick="openDetailModal(${index})" title="Lihat Rincian PG & AI Esai" class="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteRecord(${index})" title="Hapus" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+
+            document.getElementById('stat-total-students').textContent = state.records.length;
+            document.getElementById('stat-avg-score').textContent = (sum / state.records.length).toFixed(1);
+            document.getElementById('stat-max-score').textContent = max.toFixed(1);
+            document.getElementById('stat-min-score').textContent = min.toFixed(1);
+        }
+
+        function deleteRecord(idx) {
+            state.records.splice(idx, 1);
+            updateRecapUI();
+            showToast('Data siswa dihapus dari rekap.', 'info');
+        }
+
+        function clearAllRecords() {
+            state.records = [];
+            updateRecapUI();
+            showToast('Semua data rekap telah dikosongkan.', 'info');
+        }
+
+        function openDetailModal(idx) {
+            const rec = state.records[idx];
+            if (!rec) return;
+
+            document.getElementById('modal-student-title').textContent = `${rec.studentName} (${rec.studentId})`;
+            document.getElementById('modal-student-sub').textContent = `Benar PG: ${rec.correct}/${rec.questionCount} | Total Esai: ${rec.essayTotal}/${rec.essayMax} | Nilai Akhir: ${rec.finalScore}`;
+
+            const body = document.getElementById('modal-detail-body');
+            let html = '';
+
+            if (rec.aiTranscription) {
+                html += `
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-1.5">
+                        <div class="font-bold text-indigo-900">Transkripsi Tulisan Siswa (AI):</div>
+                        <p class="text-slate-700 italic whitespace-pre-line">${escapeHtml(rec.aiTranscription)}</p>
+                    </div>
+                `;
+            }
+
+            html += `<div class="space-y-1.5"><div class="font-bold text-slate-800">Rincian Skor Esai:</div>`;
+            rec.essayItemScores.forEach((sc, i) => {
+                const rsn = rec.aiReasons[i] ? ` — <span class="text-indigo-700">${escapeHtml(rec.aiReasons[i])}</span>` : '';
+                html += `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><b>Esai No. ${i + 1}:</b> Skor <b>${sc}</b>${rsn}</div>`;
+            });
+            html += `</div>`;
+
+            html += `<div class="space-y-1.5"><div class="font-bold text-slate-800">Rincian Jawaban Pilihan Ganda:</div><div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">`;
+            rec.answers.forEach((ans, i) => {
+                const key = state.answerKey[i];
+                const ok = ans && ans === key;
+                html += `<div class="p-1.5 rounded-lg border flex justify-between items-center ${ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}">
+                    <span class="font-bold">No ${i + 1}</span><span>Jwb: <b>${ans || '-'}</b> (${key || '-'})</span>
+                </div>`;
+            });
+            html += `</div></div>`;
+
+            body.innerHTML = html;
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        // Ekspor Workbook Excel Multi-Sheet (Rekap Nilai + Analisis Butir Soal PG & Esai)
+        function exportToExcel() {
+            if (state.records.length === 0) {
+                showToast('Belum ada data nilai untuk diekspor ke Excel.', 'warning');
+                return;
+            }
+
+            const schoolName = document.getElementById('exam-school').value || 'SMPN 1 Cilamaya Wetan';
+            const subject = document.getElementById('exam-subject').value || 'Ujian';
+            const className = document.getElementById('exam-class').value || 'Kelas';
+            const examDate = document.getElementById('exam-date').value || '-';
+
+            // Sheet 1: Rekap Nilai
+            const headerMeta = [
+                ['REKAPITULASI NILAI LEMBAR JAWABAN KOMPUTER (LJK) & ESAI'],
+                ['Unit Kerja / Sekolah', `: ${schoolName}`],
+                ['Mata Pelajaran / Kelas', `: ${subject} / ${className}`],
+                ['Tanggal Ujian', `: ${examDate}`],
+                ['Aplikasi & Pengembang', ': LJK Scanner Pro - Developed by Devidly Rosihan Anwar, S.Kom'],
+                []
+            ];
+
+            const essayColHeaders = state.essayRubrics.map((_, i) => `Esai No.${i + 1}`);
+            const tableHeaders = [
+                'No', 'Nomor Peserta', 'Nama Peserta', 'Benar PG', 'Salah PG', 'Kosong/Ganda PG',
+                'Skor PG (0-100)', 'Nilai Terbobot PG',
+                ...essayColHeaders,
+                'Total Skor Esai', 'Nilai Terbobot Esai', 'NILAI AKHIR', 'Metode Penilaian Esai'
+            ];
+
+            const recapDataRows = state.records.map((rec, i) => [
+                i + 1,
+                rec.studentId,
+                rec.studentName,
+                rec.correct,
+                rec.wrong,
+                rec.blank,
+                rec.pgRaw100,
+                rec.contribPG,
+                ...rec.essayItemScores,
+                rec.essayTotal,
+                rec.contribEssay,
+                rec.finalScore,
+                rec.gradingMode
+            ]);
+
+            // Sheet 2: Analisis Butir Soal PG & Esai
+            const analysisHeader = [
+                ['ANALISIS BUTIR SOAL PILIHAN GANDA & ESAI'],
+                [`${schoolName} • Mapel: ${subject} • Kelas: ${className}`],
+                [],
+                ['Nomor Soal', 'Jenis Soal', 'Kunci / Skor Maks', 'Pilih A', 'Pilih B', 'Pilih C', 'Pilih D', 'Kosong/Ganda', 'Rata-Rata Benar / Skor', 'Daya Serap (%)']
+            ];
+
+            const analysisRows = [];
+            for (let q = 0; q < state.questionCount; q++) {
+                let countA = 0, countB = 0, countC = 0, countD = 0, countBlank = 0, countCorrect = 0;
+                const key = state.answerKey[q];
+
+                state.records.forEach(rec => {
+                    const ans = rec.answers[q];
+                    if (ans === 'A') countA++;
+                    else if (ans === 'B') countB++;
+                    else if (ans === 'C') countC++;
+                    else if (ans === 'D') countD++;
+                    else countBlank++;
+
+                    if (ans && ans === key) countCorrect++;
+                });
+
+                const pctCorrect = ((countCorrect / state.records.length) * 100).toFixed(1);
+                analysisRows.push([
+                    `PG No. ${q + 1}`,
+                    'Pilihan Ganda',
+                    key || '-',
+                    countA,
+                    countB,
+                    countC,
+                    countD,
+                    countBlank,
+                    `${countCorrect} / ${state.records.length} siswa`,
+                    `${pctCorrect}%`
+                ]);
+            }
+
+            // Tambahkan Analisis Butir Soal Esai
+            state.essayRubrics.forEach((rubric, idx) => {
+                const totalItemScore = state.records.reduce((sum, rec) => sum + (rec.essayItemScores[idx] || 0), 0);
+                const avgItemScore = totalItemScore / state.records.length;
+                const pctMastery = rubric.maxScore > 0 ? ((avgItemScore / rubric.maxScore) * 100).toFixed(1) : '0.0';
+
+                analysisRows.push([
+                    `Esai No. ${idx + 1}`,
+                    'Uraian / Esai',
+                    `Maks: ${rubric.maxScore}`,
+                    '-', '-', '-', '-', '-',
+                    `Rata-rata: ${avgItemScore.toFixed(2)}`,
+                    `${pctMastery}%`
+                ]);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const wsRecap = XLSX.utils.aoa_to_sheet([...headerMeta, tableHeaders, ...recapDataRows]);
+            const wsAnalysis = XLSX.utils.aoa_to_sheet([...analysisHeader, ...analysisRows]);
+
+            XLSX.utils.book_append_sheet(wb, wsRecap, 'Rekap Nilai');
+            XLSX.utils.book_append_sheet(wb, wsAnalysis, 'Analisis Butir Soal PG & Esai');
+
+            const safeFilename = `Rekap_LJK_AI_${subject.replace(/\s+/g, '_')}_${className.replace(/\s+/g, '_')}.xlsx`;
+            XLSX.writeFile(wb, safeFilename);
+            showToast(`File Excel "${safeFilename}" berhasil diunduh!`, 'success');
+        }
+    </script>
+</body>
+</html>
