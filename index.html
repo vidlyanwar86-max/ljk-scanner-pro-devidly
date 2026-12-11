@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LJK Scanner Pro — Pemindai LJK &amp; Koreksi Esai AI</title>
+  <title>LJK Scanner Pro — Pemindai LJK & Koreksi Esai AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -162,7 +162,7 @@
               </div>
             </div>
 
-            <!-- Kalibrasi Kotak PG (Hijau) & Kotak Esai (Oranye) -->
+            <!-- Kalibrasi Kotak PG (Hijau/Biru) & Kotak Esai (Oranye) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div class="bg-emerald-50/80 border border-emerald-200 p-2.5 rounded-lg space-y-1.5">
                 <div class="font-bold text-emerald-900">2. Kotak Deteksi PG (1–50) [Hijau]</div>
@@ -559,6 +559,7 @@
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText('NAMA: KAISAH   |   NO PESERTA: 26-2717-327', 40, 165);
 
+      // Blok PG di bagian bawah (y: 760..970)
       ctx.strokeStyle = '#0284c7';
       ctx.strokeRect(54, 756, 792, 216);
       const opts = ['A', 'B', 'C', 'D'];
@@ -586,6 +587,7 @@
         }
       }
 
+      // Area Esai di paling bawah (y: 990..1180)
       ctx.strokeStyle = '#94a3b8';
       ctx.strokeRect(36, 985, 828, 195);
       ctx.fillStyle = '#0f172a';
@@ -651,6 +653,7 @@
         detectedPg[q] = chosen;
       }
 
+      // Potong area Esai
       const ex = (parseFloat(document.getElementById('es-x').value) / 100) * rotCanvas.width;
       const ey = (parseFloat(document.getElementById('es-y').value) / 100) * rotCanvas.height;
       const ew = (parseFloat(document.getElementById('es-w').value) / 100) * rotCanvas.width;
@@ -695,6 +698,7 @@
       if (count === 0) return alert('Jumlah soal esai diatur ke 0.');
 
       if (!apiKey) {
+        // Mode simulasi cerdas jika API key belum diisi
         document.getElementById('ai-transcript-box').classList.remove('hidden');
         document.getElementById('ai-transcript-text').textContent = '[Mode Simulasi — Masukkan Gemini API Key di Tab 1 untuk pembacaan gambar langsung]
 1. Karawang penghasil padi dan Lembang penghasil sayuran saling membutuhkan interaksi.
