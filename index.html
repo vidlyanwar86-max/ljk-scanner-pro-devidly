@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LJK Scanner Pro — Pemindai LJK & Koreksi Esai AI</title>
+  <title>LJK Scanner Pro — Pemindai LJK &amp; Koreksi Esai AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -133,20 +133,21 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
             <h2 class="font-bold text-base text-slate-800">Area Pemindaian Lembar Jawaban</h2>
             <div class="flex flex-wrap gap-2">
+              <!-- Tombol Ambil Foto Kamera HP (tanpa capture ketat agar semua browser/galeri & kamera muncul) -->
               <label class="cursor-pointer bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm">
-                Unggah Foto / Kamera HP
-                <input type="file" accept="image/*" capture="environment" onchange="handleImageUpload(event)" class="hidden" />
+                📷 Ambil Foto / Galeri
+                <input type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden" />
               </label>
-              <button onclick="startCamera()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">Kamera Live</button>
+              <button onclick="startCamera()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">🎥 Kamera Langsung</button>
               <button onclick="loadSampleLjk()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-lg">Simulasi LJK Contoh</button>
             </div>
           </div>
 
           <!-- Kamera Live Container -->
           <div id="camera-box" class="hidden space-y-2 bg-slate-900 p-3 rounded-xl text-center">
-            <video id="video-feed" autoplay playsinline class="w-full max-h-80 object-contain rounded-lg mx-auto"></video>
+            <video id="video-feed" autoplay playsinline muted class="w-full max-h-80 object-contain rounded-lg mx-auto"></video>
             <div class="flex justify-center gap-2">
-              <button onclick="captureCamera()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg">Jepret LJK Sekarang</button>
+              <button onclick="captureCamera()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg">📸 Jepret LJK Sekarang</button>
               <button onclick="stopCamera()" class="bg-slate-700 text-white text-xs px-3 py-2 rounded-lg">Tutup Kamera</button>
             </div>
           </div>
@@ -162,7 +163,7 @@
               </div>
             </div>
 
-            <!-- Kalibrasi Kotak PG (Hijau/Biru) & Kotak Esai (Oranye) -->
+            <!-- Kalibrasi Kotak PG (Hijau) & Kotak Esai (Oranye) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div class="bg-emerald-50/80 border border-emerald-200 p-2.5 rounded-lg space-y-1.5">
                 <div class="font-bold text-emerald-900">2. Kotak Deteksi PG (1–50) [Hijau]</div>
@@ -453,29 +454,48 @@
     }
 
     async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Browser ini tidak mendukung kamera langsung. Silakan klik tombol "📷 Ambil Foto / Galeri" untuk memotret atau memilih foto dari perangkat Anda.');
+        return;
+      }
       try {
-        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
         const video = document.getElementById('video-feed');
         video.srcObject = videoStream;
+        await video.play().catch(() => {});
         document.getElementById('camera-box').classList.remove('hidden');
       } catch (err) {
-        alert('Kamera langsung tidak dapat diakses di browser ini (pastikan situs berjalan di HTTPS). Gunakan tombol "Unggah Foto / Kamera HP".');
+        alert('Kamera langsung tidak dapat dibuka (' + (err.message || 'izin/HTTPS diperlukan') + '). Silakan klik "📷 Ambil Foto / Galeri" untuk membuka kamera bawaan HP/laptop.');
       }
     }
 
     function stopCamera() {
-      if (videoStream) videoStream.getTracks().forEach(t => t.stop());
+      if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+        videoStream = null;
+      }
       document.getElementById('camera-box').classList.add('hidden');
     }
 
     function captureCamera() {
       const video = document.getElementById('video-feed');
+      const w = video.videoWidth || 1280;
+      const h = video.videoHeight || 720;
       const tmp = document.createElement('canvas');
-      tmp.width = video.videoWidth;
-      tmp.height = video.videoHeight;
-      tmp.getContext('2d').drawImage(video, 0, 0);
+      tmp.width = w;
+      tmp.height = h;
+      tmp.getContext('2d').drawImage(video, 0, 0, w, h);
       const img = new Image();
-      img.onload = () => { baseImage = img; rotationDeg = 0; redrawOverlay(); stopCamera(); };
+      img.onload = () => {
+        baseImage = img;
+        rotationDeg = 0;
+        if (img.height > img.width) presetBottomPg();
+        redrawOverlay();
+        stopCamera();
+      };
       img.src = tmp.toDataURL('image/jpeg', 0.92);
     }
 
@@ -559,7 +579,6 @@
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText('NAMA: KAISAH   |   NO PESERTA: 26-2717-327', 40, 165);
 
-      // Blok PG di bagian bawah (y: 760..970)
       ctx.strokeStyle = '#0284c7';
       ctx.strokeRect(54, 756, 792, 216);
       const opts = ['A', 'B', 'C', 'D'];
@@ -587,7 +606,6 @@
         }
       }
 
-      // Area Esai di paling bawah (y: 990..1180)
       ctx.strokeStyle = '#94a3b8';
       ctx.strokeRect(36, 985, 828, 195);
       ctx.fillStyle = '#0f172a';
@@ -653,7 +671,6 @@
         detectedPg[q] = chosen;
       }
 
-      // Potong area Esai
       const ex = (parseFloat(document.getElementById('es-x').value) / 100) * rotCanvas.width;
       const ey = (parseFloat(document.getElementById('es-y').value) / 100) * rotCanvas.height;
       const ew = (parseFloat(document.getElementById('es-w').value) / 100) * rotCanvas.width;
@@ -698,7 +715,6 @@
       if (count === 0) return alert('Jumlah soal esai diatur ke 0.');
 
       if (!apiKey) {
-        // Mode simulasi cerdas jika API key belum diisi
         document.getElementById('ai-transcript-box').classList.remove('hidden');
         document.getElementById('ai-transcript-text').textContent = '[Mode Simulasi — Masukkan Gemini API Key di Tab 1 untuk pembacaan gambar langsung]
 1. Karawang penghasil padi dan Lembang penghasil sayuran saling membutuhkan interaksi.
